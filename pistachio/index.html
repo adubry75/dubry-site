@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pistachio, the album</title>
+<meta name="description" content="Press the big button and the whole album plays, with a video for every song.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#cfe0a0">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dubry.com/pistachio/">
+<meta property="og:title" content="Pistachio, the album">
+<meta property="og:description" content="Press the big button. That's it, that's all you have to do.">
+<meta property="og:image" content="https://dubry.com/pistachio/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pistachio">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fredoka-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body class="home">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="gk" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#dcec9b"/><stop offset=".55" stop-color="#a9ca5f"/><stop offset="1" stop-color="#7aa03c"/></radialGradient>
+    <linearGradient id="gs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf0d3"/><stop offset=".6" stop-color="#ecd5a5"/><stop offset="1" stop-color="#cfae74"/></linearGradient>
+    <symbol id="nut" viewBox="0 0 80 100">
+      <ellipse cx="40" cy="50" rx="21" ry="36" fill="url(#gk)"/>
+      <path d="M40 92C15 90 4 66 8 42 11 22 22 9 36 6 27 28 26 66 40 92Z" fill="url(#gs)" stroke="#a9854a" stroke-width="2"/>
+      <path d="M40 92C65 90 76 66 72 42 69 22 58 9 44 6 53 28 54 66 40 92Z" fill="url(#gs)" stroke="#a9854a" stroke-width="2"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main id="app">
+  <section id="show" aria-label="Now playing">
+    <div id="screen">
+      <img id="art" src="art/cynphony.jpg" alt="">
+      <video id="video" muted playsinline webkit-playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+      <div id="nuts" aria-hidden="true"></div>
+      <p id="wait" hidden>One moment&hellip;</p>
+      <button id="small" type="button">Make it small</button>
+    </div>
+    <div id="host">
+      <p id="bubble" hidden></p>
+      <button id="pip" type="button" aria-label="Poke Pistachio, your host">
+        <svg viewBox="0 0 240 280" aria-hidden="true" focusable="false">
+          <ellipse id="shade" cx="120" cy="268" rx="62" ry="8" fill="#000" opacity=".18"/>
+          <g id="bod">
+            <path d="M98 226v30h-14M142 226v30h14" fill="none" stroke="#6d4a2a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path id="armL" d="M40 158C12 166 0 146-6 124" fill="none" stroke="#6d4a2a" stroke-width="8" stroke-linecap="round"/>
+            <path id="armR" d="M200 158c28 8 40-12 46-34" fill="none" stroke="#6d4a2a" stroke-width="8" stroke-linecap="round"/>
+            <ellipse cx="120" cy="128" rx="66" ry="100" fill="url(#gk)"/>
+            <path d="M78 66c10-18 26-26 40-28-8 10-22 18-28 40-4 14-20 6-12-12ZM150 204c10-6 18-18 22-32 6 14-2 34-14 40-8 4-14-4-8-8Z" fill="#9b4a72" opacity=".55"/>
+            <g id="face">
+              <g id="eyes"><ellipse cx="98" cy="112" rx="9" ry="13" fill="#23210f"/><ellipse cx="142" cy="112" rx="9" ry="13" fill="#23210f"/><circle cx="101" cy="107" r="3.4" fill="#fff"/><circle cx="145" cy="107" r="3.4" fill="#fff"/></g>
+              <g id="shut" fill="none" stroke="#23210f" stroke-width="5" stroke-linecap="round"><path d="M88 112q10 9 20 0M132 112q10 9 20 0"/></g>
+              <ellipse cx="82" cy="134" rx="10" ry="6" fill="#d86a86" opacity=".5"/><ellipse cx="158" cy="134" rx="10" ry="6" fill="#d86a86" opacity=".5"/>
+              <path id="smile" d="M102 142q18 17 36 0" fill="none" stroke="#23210f" stroke-width="5" stroke-linecap="round"/>
+              <g id="mouth"><ellipse cx="120" cy="150" rx="16" ry="15" fill="#4a1526"/><ellipse cx="120" cy="158" rx="9" ry="6" fill="#e0708a"/></g>
+            </g>
+            <g id="shL"><path d="M120 236C54 236 22 180 28 118 33 66 64 26 108 16 74 64 66 176 120 236Z" fill="url(#gs)" stroke="#a9854a" stroke-width="3"/><path d="M46 104c-4 34 4 72 28 98M62 70c-6 14-9 26-10 40" fill="none" stroke="#c39f62" stroke-width="3" stroke-linecap="round" opacity=".7"/></g>
+            <g id="shR"><path d="M120 236c66 0 98-56 92-118C207 66 176 26 132 16c34 48 42 160-12 220Z" fill="url(#gs)" stroke="#a9854a" stroke-width="3"/><path d="M194 104c4 34-4 72-28 98M178 70c6 14 9 26 10 40" fill="none" stroke="#c39f62" stroke-width="3" stroke-linecap="round" opacity=".7"/></g>
+          </g>
+        </svg>
+      </button>
+    </div>
+
+    <div id="hello">
+      <h1>Pistachio</h1>
+      <p id="sub">A whole album. Just press the big button.</p>
+      <button id="start" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z"/></svg><span>Play</span></button>
+      <button id="over" type="button" hidden>Start from the beginning</button>
+      <p class="tip">Turn your sound up first.</p>
+    </div>
+
+    <div id="now">
+      <div id="head">
+      <p id="count">Song 1 of 10</p>
+      <h1 id="title" aria-live="polite">Cynphony</h1>
+      <p id="blurb"></p>
+      </div>
+      <div id="bar" aria-hidden="true"><i></i></div>
+      <p id="left"></p>
+      <div id="ctl">
+        <button id="back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5.2v13.6a1 1 0 0 1-1.6.8L8 13.2v5.3a1.4 1.4 0 0 1-2.8 0v-13a1.4 1.4 0 0 1 2.8 0v5.3l8.4-6.4a1 1 0 0 1 1.6.8Z"/></svg><span>Back</span></button>
+        <button id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z"/><path class="pa" d="M6 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm8 0h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/></svg><span>Pause</span></button>
+        <button id="next" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.2v13.6a1 1 0 0 0 1.6.8l8.4-6.4v5.3a1.4 1.4 0 0 0 2.8 0v-13a1.4 1.4 0 0 0-2.8 0v5.3L7.6 4.4A1 1 0 0 0 6 5.2Z"/></svg><span>Next</span></button>
+      </div>
+      <div id="extra">
+        <button id="big" type="button">Make it big</button>
+        <button id="chat" type="button" aria-pressed="true">Talking: on</button>
+      </div>
+      <p id="caught" hidden></p>
+      <p class="tip">Can't hear it? Press the volume button on the edge of your iPad or phone.</p>
+    </div>
+  </section>
+
+  <section id="songs" aria-labelledby="songsh">
+    <h2 id="songsh">Or pick a song</h2>
+    <ol id="list"></ol>
+  </section>
+</main>
+
+<audio id="audio" preload="none"></audio>
+<noscript><p style="padding:24px;font-size:22px">This page needs JavaScript to play the music. You can also listen here: <a href="https://suno.com/playlist/f74d344d-9067-49d8-9bc6-32107d060b0b">the album on Suno</a>.</p></noscript>
+<script src="data.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

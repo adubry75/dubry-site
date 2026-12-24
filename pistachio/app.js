@@ -1,0 +1,234 @@
+// Pistachio, the album. One <audio> element does all the playing (iPads only allow sound that began with a tap, and one
+// element keeps that permission from song to song and on the lock screen). The video is silent and simply follows it.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const { tracks: T, fps: FPS } = window.ALBUM;
+  const body = document.body, audio = $('audio'), video = $('video'), pip = $('pip'), bubble = $('bubble');
+  const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const store = {
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem('pistachio.' + k)); return v ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('pistachio.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
+  };
+  let cur = -1, talk = store.get('talk', true), caught = store.get('caught', 0), want = false, seekTo = null, tries = 0, quip = 0;
+
+  // ---------- song list
+  T.forEach((t, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button';
+    const m = Math.max(1, Math.round((t.end - t.song) / 60));
+    b.innerHTML = `<img src="art/${t.id}.jpg" alt="" loading="lazy" width="84" height="84"><span><b></b><span></span></span>`;
+    b.querySelector('b').textContent = t.title;
+    b.querySelector('span span').textContent = `About ${m} minute${m > 1 ? 's' : ''}`;
+    b.onclick = () => { load(i); scrollTo({ top: 0, behavior: calmMotion.matches ? 'auto' : 'smooth' }); };
+    li.append(b); $('list').append(li);
+  });
+
+  // ---------- playing
+  const songEnd = (t) => (talk ? t.dur : t.end + 0.8);
+  function load(i, opt = {}) {
+    const t = T[i];
+    cur = i; tries = opt.retry ? tries : 0; want = true;
+    seekTo = opt.at ?? (opt.welcome && talk ? 0 : talk ? t.start : t.song);
+    body.classList.remove('home', 'rolling', 'done');
+    $('count').textContent = `Song ${i + 1} of ${T.length}`;
+    $('title').textContent = t.title; $('blurb').textContent = t.blurb;
+    $('art').src = `art/${t.id}.jpg`;
+    $('songsh').textContent = 'All the songs';
+    [...$('list').querySelectorAll('button')].forEach((b, k) => {
+      b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+    document.querySelector('meta[name=theme-color]').content = '#14211a';
+    const box = $('songs'), row = $('list').children[i];          // iPad on its side: keep the current song in view
+    if (box.scrollHeight > box.clientHeight + 4) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 90;
+    video.pause(); video.removeAttribute('src'); video.load(); video.dataset.id = '';
+    audio.src = `audio/${t.id}.mp3?v=1` + (seekTo > 0 ? `#t=${seekTo}` : '');   // the browser starts right at the spot
+    go();
+    media(t); hideBubble();
+  }
+  function go() {
+    want = true;
+    const p = audio.play();
+    if (p) p.catch((e) => { if (e.name === 'NotAllowedError') { want = false; state(); } });
+    state();
+  }
+  audio.addEventListener('loadedmetadata', () => {
+    if (seekTo > 0 && Math.abs(audio.currentTime - seekTo) > 0.3) audio.currentTime = seekTo;
+    seekTo = null;
+  });
+  audio.addEventListener('seeked', () => follow(true));
+  audio.addEventListener('playing', () => { tries = 0; waiting(false); state(); keepAwake(true); });
+  audio.addEventListener('play', state);
+  audio.addEventListener('pause', () => { state(); video.pause(); if (!audio.ended) keepAwake(false); save(); });
+  audio.addEventListener('waiting', () => waiting(true));
+  audio.addEventListener('stalled', () => { if (audio.readyState < 3 && want) waiting(true); });
+  audio.addEventListener('ended', after);
+  audio.addEventListener('error', () => {
+    if (cur < 0 || !audio.getAttribute('src')) return;
+    const at = audio.currentTime || seekTo || 0;
+    if (want && tries < 4) { tries++; waiting(true); setTimeout(() => want && load(cur, { at, retry: true }), 900 * tries); return; }
+    want = false; waiting(false); state(); say('The internet wandered off. Press Play to try again.', 9000);
+  });
+  audio.addEventListener('timeupdate', () => {
+    if (cur < 0 || seekTo !== null) return;
+    const t = T[cur], now = audio.currentTime;
+    if (!talk && now >= t.end + 0.8) { audio.pause(); return after(); }
+    const L = t.end - t.song, x = Math.min(1, Math.max(0, (now - t.song) / L));
+    $('bar').firstElementChild.style.transform = `scaleX(${x})`;
+    const s = t.end - now;
+    $('left').textContent = now < t.song ? 'Pistachio is talking' : s > 90 ? `About ${Math.round(s / 60)} minutes left` : s > 45 ? 'About a minute left' : s > 0 ? 'Almost done, then the next one starts' : '';
+    if (cur === T.length - 1 && s <= 45) $('left').textContent = s > 0 ? 'Almost done' : '';
+    follow(false);
+  });
+  function after() {
+    if (cur < T.length - 1) return load(cur + 1);
+    want = false; store.set('spot', null); keepAwake(false); smaller();
+    body.classList.add('done', 'home'); body.classList.remove('rolling');
+    document.querySelector('meta[name=theme-color]').content = '#cfe0a0';
+    $('sub').textContent = "That's the whole album. Want to hear it again?";
+    label('Play it again'); $('over').hidden = true; cur = -1; party(); scrollTo(0, 0);
+  }
+  function state() {
+    const p = !want || (audio.paused && !audio.ended && seekTo === null);
+    body.classList.toggle('paused', p);
+    $('play').lastElementChild.textContent = p ? 'Play' : 'Pause';
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = p ? 'paused' : 'playing';
+  }
+  let wt; function waiting(on) { clearTimeout(wt); if (!on) $('wait').hidden = true; else wt = setTimeout(() => { if (want) $('wait').hidden = false; }, 700); }
+
+  // The picture follows the music: it starts with the song, not with the talking, and catches up after a pause or a nap.
+  function follow(force) {
+    if (cur < 0 || document.hidden) return;
+    const t = T[cur], at = audio.currentTime - t.song;
+    if (at < -4 || seekTo !== null) return;
+    if (video.dataset.id !== t.id) {
+      video.dataset.id = t.id; video.muted = true; video.preload = 'auto'; video.src = `video/${t.id}.mp4?v=1`; video.load(); return;
+    }
+    const inSong = at >= 0 && audio.currentTime < t.end;
+    if (inSong && video.readyState >= 1) {
+      if (Math.abs(video.currentTime - at) > (force ? 0.3 : 0.8) && at < video.duration - 0.2 && !video.seeking) video.currentTime = at;
+      if (video.paused && !audio.paused && !video.ended) video.play().catch(() => {});   // Low Power Mode may refuse: the artwork stays up
+    }
+    body.classList.toggle('rolling', inSong && video.readyState >= 2 && video.currentTime > 0);
+    if (!inSong && !video.paused) video.pause();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { follow(true); if (!audio.paused) keepAwake(true); } save(); });
+
+  // ---------- buttons
+  $('start').onclick = () => {
+    const s = store.get('spot', null);
+    if ($('start').dataset.keep && s && T[s.i]) load(s.i, { at: s.t }); else load(0, { welcome: true });
+  };
+  $('over').onclick = () => load(0, { welcome: true });
+  $('play').onclick = () => { if (want && !audio.paused) { want = false; audio.pause(); state(); } else if (audio.error) load(cur, { at: audio.currentTime }); else go(); };
+  const prev = () => { const t = T[cur], into = audio.currentTime - (talk ? t.start : t.song); load(into > 12 || cur === 0 ? cur : cur - 1); };
+  const next = () => (cur < T.length - 1 ? load(cur + 1) : (audio.pause(), after()));
+  $('back').onclick = prev; $('next').onclick = next;
+  $('chat').onclick = () => {
+    talk = !talk; store.set('talk', talk); chatLabel();
+    const t = T[cur]; if (!talk && t && audio.currentTime < t.song) audio.currentTime = t.song;
+    if (!talk) hideBubble();
+  };
+  const chatLabel = () => { $('chat').textContent = `Talking: ${talk ? 'on' : 'off'}`; $('chat').setAttribute('aria-pressed', talk); };
+  $('big').onclick = () => { body.classList.add('big'); wake(); $('small').focus({ preventScroll: true }); };
+  function smaller() { body.classList.remove('big', 'calm'); }
+  $('small').onclick = () => { smaller(); $('big').focus({ preventScroll: true }); };
+  let ct; function wake() { body.classList.remove('calm'); clearTimeout(ct); ct = setTimeout(() => body.classList.contains('big') && body.classList.add('calm'), 4500); }
+  addEventListener('pointerdown', wake, { passive: true });
+  addEventListener('keydown', (e) => { wake(); if (e.key === 'Escape') smaller(); });
+
+  function media(t) {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Pistachio', album: 'Pistachio', artwork: [{ src: new URL(`art/${t.id}.jpg`, location).href, sizes: '900x900', type: 'image/jpeg' }] });
+    const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch { /* not supported */ } };
+    on('play', go); on('pause', () => { want = false; audio.pause(); }); on('previoustrack', prev); on('nexttrack', next);
+  }
+  let lock = null;
+  async function keepAwake(on) {
+    try {
+      if (on && !lock && 'wakeLock' in navigator) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); }
+      else if (!on && lock) { const l = lock; lock = null; await l.release(); }
+    } catch { lock = null; }
+  }
+
+  // ---------- pick up where you left off
+  function save() { if (cur >= 0 && seekTo === null) store.set('spot', { i: cur, t: Math.floor(audio.currentTime) }); }
+  setInterval(() => { if (!audio.paused) save(); }, 5000);
+  addEventListener('pagehide', save);
+  function label(s) { $('start').lastElementChild.textContent = s; $('start').classList.toggle('long', s.length > 6); delete $('start').dataset.keep; }
+  const spot = store.get('spot', null);
+  if (spot && T[spot.i] && (spot.i > 0 || spot.t > 60)) {
+    label('Keep listening'); $('start').dataset.keep = '1'; $('over').hidden = false;
+    $('sub').textContent = `Welcome back. You were on ${T[spot.i].title}.`;
+  }
+  chatLabel();
+
+  // ---------- Pistachio himself
+  let bt, saying = '';
+  function say(s, ms = 2600) { bubble.textContent = s; bubble.hidden = false; saying = 'poke'; clearTimeout(bt); bt = setTimeout(hideBubble, ms); }
+  function hideBubble() { bubble.hidden = true; saying = ''; }
+  const QUIPS = ['Hee hee!', 'That tickles.', 'Boop.', "I'm a nut.", 'Wheee!', 'Careful, I crack.', 'Do it again.', 'You have excellent taste in music.', 'This is my good side.', 'Dance with me!', 'I could do this all day.', 'Ooh, right in the shell.'];
+  const MOVES = ['jump', 'wob', 'spin', 'grow'];
+  let open = 0, extra = 0, lift = 0;
+  pip.onclick = () => {
+    const m = MOVES[quip % MOVES.length]; pip.classList.remove(...MOVES); void pip.offsetWidth; pip.classList.add(m);
+    if (saying !== 'cue') say(QUIPS[quip % QUIPS.length]);
+    quip++; extra = 15; const r = pip.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 3, 7);
+  };
+  pip.addEventListener('animationend', () => pip.classList.remove(...MOVES));
+
+  const bod = $('bod'), shL = $('shL'), shR = $('shR'), mouth = $('mouth'), aL = $('armL'), aR = $('armR');
+  let nextBlink = 2000, sm = 0;
+  function frame(ms) {
+    requestAnimationFrame(frame);
+    if (document.hidden) return;
+    const t = T[cur], now = audio.currentTime, on = t && !audio.paused;
+    let lv = 0, cue = null;
+    if (on) {
+      const x = now * FPS, k = Math.floor(x), a = parseInt(t.env[k] || '0', 36), b = parseInt(t.env[k + 1] || '0', 36);
+      lv = (a + (b - a) * (x - k)) / 35;
+      cue = talk && t.cues.find((c) => now >= c[0] - 0.1 && now < c[1] + 0.25);
+    }
+    if (cue) { if (bubble.textContent !== cue[2] || bubble.hidden) { clearTimeout(bt); bubble.textContent = cue[2]; bubble.hidden = false; } saying = 'cue'; } else if (saying === 'cue') hideBubble();
+    pip.classList.toggle('talk', !!cue);
+    sm += (lv - sm) * 0.35; extra *= 0.93;
+    const beat = cue ? sm * 0.4 : sm;
+    open += ((on ? 3 + beat * 15 : 4 + Math.sin(ms / 900) * 2) + extra - open) * 0.3;
+    lift += ((on ? beat * 13 : 0) - lift) * 0.3;
+    const sway = calmMotion.matches ? 0 : on ? Math.sin(ms / 520) * (cue ? 1.5 : 2 + sm * 5) : Math.sin(ms / 1300) * 1.5;
+    bod.style.transform = `translateY(${-lift}px) rotate(${sway}deg) scale(${1 + lift * 0.0016},${1 - Math.sin(ms / 700) * 0.008})`;
+    shL.style.transform = `rotate(${-open}deg)`; shR.style.transform = `rotate(${open}deg)`;
+    aL.style.transform = `translateY(${-beat * 16}px)`; aR.style.transform = `translateY(${-beat * 16}px)`;
+    if (cue) mouth.style.transform = `scale(${0.75 + sm * 0.3},${0.18 + Math.min(1, sm * 1.5) * 0.95})`;
+    if (ms > nextBlink) { pip.classList.add('blink'); setTimeout(() => pip.classList.remove('blink'), 140); nextBlink = ms + 1800 + Math.random() * 3600; }
+  }
+  requestAnimationFrame(frame);
+
+  // ---------- catch the nuts (a toy: nothing here can stop or break the music)
+  const nut = '<svg viewBox="0 0 80 100"><use href="#nut"/></svg>';
+  function burst(x, y, n) {
+    if (calmMotion.matches) return;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('div'), a = (i / n) * 6.283 + Math.random(), d = 70 + Math.random() * 110;
+      p.className = 'p'; p.innerHTML = nut; p.style.cssText = `position:fixed;z-index:40;left:${x}px;top:${y}px;--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d - 40}px;--r:${Math.random() * 540 - 270}deg`;
+      p.setAttribute('aria-hidden', 'true'); body.append(p); setTimeout(() => p.remove(), 950);
+    }
+  }
+  function count(quiet) {
+    $('caught').hidden = !caught; $('caught').textContent = `Pistachios caught: ${caught}`;
+    if (!quiet && saying !== 'cue') say(caught === 1 ? 'You got one! Keep going.' : caught === 10 ? 'Ten! Look at you go.' : caught === 25 ? "Twenty-five! You're a natural." : caught === 50 ? 'Fifty! That is a whole snack.' : caught % 100 === 0 ? `${caught}! Unbelievable.` : ['Got it!', 'Nice!', 'Crunch.', 'Another one!'][caught % 4], 1500);
+  }
+  count(true);
+  setInterval(() => {
+    const box = $('nuts');
+    if (cur < 0 || audio.paused || document.hidden || calmMotion.matches || box.childElementCount >= 2 || audio.currentTime < T[cur].song || Math.random() < 0.4) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.tabIndex = -1; b.className = 'n'; b.innerHTML = nut;
+    b.style.cssText = `left:${8 + Math.random() * 74}%;--h:${box.clientHeight}px;--d:${9 + Math.random() * 4}s`;
+    b.onpointerdown = (e) => { e.preventDefault(); const r = b.getBoundingClientRect(); burst(r.left + 44, r.top + 50, 9); b.remove(); caught++; store.set('caught', caught); count(); extra = 12; };
+    b.onanimationend = (e) => { if (e.target === b) b.remove(); };
+    box.append(b);
+  }, 2600);
+  function party() { let n = 0; const t = setInterval(() => { burst(Math.random() * innerWidth, innerHeight * (0.2 + Math.random() * 0.4), 8); if (++n > 9) clearInterval(t); }, 380); }
+
+  window.__pistachio = { load, audio, video, get cur() { return cur; } };
+})();

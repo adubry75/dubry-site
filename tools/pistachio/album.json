@@ -1,0 +1,37 @@
+{
+  "album": "Pistachio",
+  "master_dir": "C:/Users/adubr/source/repos/MusicVideos/Mockingbird/music/album_v2",
+  "welcome": [
+    "Well, hello there! Come on in, get comfy.",
+    "I'm Pistachio. Yes, like the nut. I'm a computer voice, and I'll be your host.",
+    "Your friend wrote these songs about thirty years ago, on a keyboard. Now they've been dressed up with brand new instruments.",
+    "You don't have to do a thing. Just sit back, and I'll play them all, one after another."
+  ],
+  "outro": [
+    "And that's the album! Thanks for listening with me.",
+    "If you liked it, go tell your friend. It'll make their day.",
+    "Want to hear it again? Just press the big button."
+  ],
+  "tracks": [
+    { "id": "cynphony", "file": "01 Cynphony.wav", "title": "Cynphony", "blurb": "A music box with an orchestra inside",
+      "say": ["First up: Cynphony. Spelled with a C, because why not.", "Picture an old music box opening up, with a whole orchestra hiding inside."] },
+    { "id": "ternary", "file": "02 Ternary Delight.wav", "title": "Ternary Delight", "blurb": "Fancy, with a bit of a bounce",
+      "say": ["This one's called Ternary Delight. It's a fancy one.", "You may feel the urge to curtsy. Go for it. Nobody's looking."] },
+    { "id": "etude2", "file": "03 Etude de Pistachio II.wav", "title": "Etude de Pistachio II", "blurb": "A little study, named after a nut",
+      "say": ["Next is Etude de Pistachio, number two. Yes, two comes before one on this album. Don't worry about it.", "An etude is a little practice piece. And this one's named after me. Sort of."] },
+    { "id": "heavy", "file": "04 Heavy.wav", "title": "Heavy", "blurb": "Hold on to your drink",
+      "say": ["Okay. Hold on to your drink.", "This one is called Heavy. And it is."] },
+    { "id": "etude1", "file": "05 Etude de Pistachio.wav", "title": "Etude de Pistachio", "blurb": "The first one, second",
+      "say": ["Phew. Let's all take a breath.", "Here's the other Etude de Pistachio. Number one. I told you we'd get to it."] },
+    { "id": "sienna", "file": "06 Sienna.wav", "title": "Sienna", "blurb": "Somewhere warm and sunny",
+      "say": ["Time to go somewhere warm. This is Sienna, and it's feeling a little bit Spanish.", "Imagine a sunny wall, a cold drink, and somebody else doing the dishes."] },
+    { "id": "mockingbird", "file": "07 Mockingbird.wav", "title": "Mockingbird", "blurb": "The special one, from around 1996",
+      "say": ["This next one is special. Your friend wrote it around nineteen ninety six, and at first, it didn't even have a name.", "Now it does. This is Mockingbird. Turn it up a little."] },
+    { "id": "study3", "file": "08 Study 3.wav", "title": "Study 3", "blurb": "Lights down low, a bit jazzy",
+      "say": ["Lights down low, please. This is Study Three.", "It started as a tiny little exercise. Then it wandered into a jazz bar, and it never came home."] },
+    { "id": "flight", "file": "12 Flight.wav", "title": "Flight", "blurb": "Seat belts on",
+      "say": ["Seat belts on, tray tables up. This one's called Flight.", "Thirty years ago it was less than half a minute long. Now it really takes off."] },
+    { "id": "xlynia", "file": "13 Xlynia.wav", "title": "Xlynia", "blurb": "The big finish",
+      "say": ["Last one, and we saved the biggest for the end.", "It's spelled X, L, Y, N, I, A. I won't embarrass myself by guessing how you say it.", "It sat unfinished for thirty years. Not anymore."] }
+  ]
+}

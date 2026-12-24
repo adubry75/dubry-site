@@ -2,3 +2,6 @@
 fixtures/_gen/
 node_modules/
 shots/
+# /pistachio/ media: rebuilt by tools/pistachio, uploaded straight to the server
+pistachio/audio/
+pistachio/video/
