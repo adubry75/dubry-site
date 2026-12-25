@@ -43,7 +43,7 @@
     const box = $('songs'), row = $('list').children[i];          // iPad on its side: keep the current song in view
     if (box.scrollHeight > box.clientHeight + 4) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 90;
     video.pause(); video.removeAttribute('src'); video.load(); video.dataset.id = '';
-    audio.src = `audio/${t.id}.mp3?v=1${opt.fresh ? '&r=' + opt.fresh : ''}`;   // no #t= here: Safari's engine froze on it about one time in three. loadedmetadata moves to the spot
+    audio.src = `audio/${t.id}.mp3?v=2${opt.fresh ? '&r=' + opt.fresh : ''}`;   // no #t= here: Safari's engine froze on it about one time in three. loadedmetadata moves to the spot
     go();
     media(t); hideBubble();
   }
@@ -123,7 +123,7 @@
     const t = T[cur], at = audio.currentTime - t.song;
     if (at < -4 || seekTo !== null) return;
     if (video.dataset.id !== t.id) {
-      video.dataset.id = t.id; hop = 0; video.muted = true; video.preload = 'auto'; video.src = `video/${t.id}.mp4?v=1`; video.load(); return;
+      video.dataset.id = t.id; hop = 0; video.muted = true; video.preload = 'auto'; video.src = `video/${t.id}.mp4?v=2`; video.load(); return;
     }
     const inSong = at >= 0 && audio.currentTime < t.end;
     if (inSong && video.readyState >= 1) {

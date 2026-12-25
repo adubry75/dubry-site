@@ -11,13 +11,13 @@ cynphony(){ R=$M/RainbowShorts/out; Q="scale_cuda=404:720:interp_algo=lanczos:fo
 	ffmpeg -v error -y $H -stream_loop -1 -i $R/moon_jellies.mp4 $H -stream_loop -1 -i $M/DewdropWorlds/out/dewdrop_worlds_d1.mp4 $H -stream_loop -1 -i $R/suncatcher.mp4 -filter_complex \
 	 "[0:v]$Q,pad=424:720:0:0:0x07060d[a];[1:v]$Q,pad=424:720:0:0:0x07060d[b];[2:v]$Q[c];[a][b][c]hstack=3,pad=1280:720:14:0:0x07060d" -t 146 $E "$OUT/cynphony.mp4" || echo FAIL cynphony; }
 ternary(){ seg ternary "$A/ToccataTechnicolor/out/draft2_4k.mp4" 285 134; join ternary ternary; }
-etude2(){ seg etude2 "$A/MandelbrotZoom/out/dive_master.mp4" 470 118; join etude2 etude2; }
+etude2(){ ffmpeg -v error -y $H -ss 470 -t 118 -i "$A/MandelbrotZoom/out/dive_master.mp4" -vf "scale_cuda=1396:786:interp_algo=lanczos:format=nv12,hwdownload,format=nv12,crop=1280:720:0:0" $E "$OUT/etude2.mp4" || echo FAIL etude2; }  # crop: zoom counter, bottom right
 heavy(){ seg heavy "$A/MandelBloom/out/mandelbloom_1080p.mp4" 10 136; join heavy heavy; }
 etude1(){ F="$A/MoonlightSonata/out/master/moonlight.mp4"; seg e1a "$F" 20 19.6; seg e1b "$F" 178.5 160; join etude1 e1a e1b; }
 mockingbird(){ ffmpeg -v error -y $H -itsscale 1.0947 -i $M/Mockingbird/out/animatic/mockingbird_animatic_v4orch_1080.mp4 -vf "$SC" $E "$OUT/mockingbird.mp4" || echo FAIL mockingbird; }
 study3(){ ffmpeg -v error -y $H -ss 40 -t 136 -i "$A/AirOnG/out/air-v2-4k.mp4" -vf "$SC,hwdownload,format=nv12,fps=30,delogo=x=40:y=600:w=370:h=100,delogo=x=1090:y=600:w=180:h=100,delogo=x=1090:y=36:w=180:h=80" $E "$OUT/study3.mp4" || echo FAIL study3; }  # delogo: corner labels
 flight(){ F="$A/WinterRun/out/winterrun_4k.mp4"; seg fla "$F" 46 25.5; seg flb "$F" 79 73; seg flc "$F" 158.5 47.5; join flight fla flb flc; }  # skips the poem captions at 40, 73, 153 and the credits
-xlynia(){ seg xa $M/AveMariaSchubert/out/d4/ams_S_d4.mp4 237 42; F="$A/ToccataTechnicolor/out/draft2_4k.mp4"; seg xb "$F" 61 168; seg xc "$F" 478 14; join xlynia xa xb xc; }
+xlynia(){ seg xa $M/AveMariaSchubert/out/d4/ams_S_d4.mp4 237 42; F="$A/ToccataTechnicolor/out/draft2_4k.mp4"; seg xb "$F" 61.6 166.4; seg xc "$F" 274 16; join xlynia xa xb xc; }
 study1(){ F="file '$(cygpath -m $M/GlossyLoops/out/glossy_loops_d2_music.mp4)'"; for o in 0 16; do { echo "$F"; echo "inpoint $o"; echo "$F"; echo "$F"; echo "$F"; } > "$T/gl$o.txt"; done  # -stream_loop returns to -ss, not 0: use lists. Mirrored: outer panels match
 	Q="scale_cuda=404:720:interp_algo=lanczos:format=nv12,hwdownload,format=nv12,fps=30,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709,setsar=1"; C="$H -f concat -safe 0 -i"
 	ffmpeg -v error -y $C "$T/gl0.txt" $C "$T/gl16.txt" $C "$T/gl0.txt" -an -filter_complex \
