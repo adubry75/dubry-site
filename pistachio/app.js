@@ -25,7 +25,9 @@
 
   // ---------- playing
   const songEnd = (t) => (talk ? t.dur : t.end + 0.8);
+  let rt = 0;                                       // a waiting retry must never land on the next song
   function load(i, opt = {}) {
+    clearTimeout(rt);
     const t = T[i];
     cur = i; tries = opt.retry ? tries : 0; want = true;
     seekTo = opt.at ?? (opt.welcome && talk ? 0 : talk ? t.start : t.song);
@@ -51,6 +53,7 @@
     if (p) p.catch((e) => { if (e.name === 'NotAllowedError') { want = false; state(); } });
     state();
   }
+  const resume = () => (audio.error ? load(cur, { at: audio.currentTime || seekTo || 0 }) : go());
   let aim = 0;                                      // if a browser ignored the move, do it once the music runs
   audio.addEventListener('loadedmetadata', () => {
     if (seekTo > 0 && Math.abs(audio.currentTime - seekTo) > 0.3) audio.currentTime = seekTo;
@@ -58,15 +61,18 @@
   });
   audio.addEventListener('seeked', () => follow(true));
   audio.addEventListener('playing', () => { if (seekTo === null && aim) { if (audio.currentTime < aim - 0.5) audio.currentTime = aim; aim = 0; } tries = 0; waiting(false); state(); keepAwake(true); });
-  audio.addEventListener('play', state);
-  audio.addEventListener('pause', () => { state(); video.pause(); if (!audio.ended) keepAwake(false); save(); });
+  audio.addEventListener('play', () => { if (cur >= 0) want = true; state(); });
+  audio.addEventListener('pause', () => {
+    if (audio.paused && !audio.ended && !audio.error) { want = false; waiting(false); }   // headphones out, a phone call: stay quiet until Play
+    state(); video.pause(); if (!audio.ended) keepAwake(false); save();
+  });
   audio.addEventListener('waiting', () => waiting(true));
   audio.addEventListener('stalled', () => { if (audio.readyState < 3 && want) waiting(true); });
   audio.addEventListener('ended', after);
   audio.addEventListener('error', () => {
     if (cur < 0 || !audio.getAttribute('src')) return;
     const at = audio.currentTime || seekTo || 0;
-    if (want && tries < 4) { tries++; waiting(true); setTimeout(() => want && load(cur, { at, retry: true }), 900 * tries); return; }
+    if (want && tries < 20) { tries++; waiting(true); clearTimeout(rt); rt = setTimeout(() => want && load(cur, { at, retry: true }), Math.min(5000, 900 * tries)); return; }
     want = false; waiting(false); state(); say('The internet wandered off. Press Play to try again.', 9000);
   });
   // The music can freeze without any error (seen after a jump): not moving and not downloading. Reload it at the same spot.
@@ -78,9 +84,9 @@
     moved = 0;
     if (have !== got) { got = have; still = 0; return; }       // slow internet, but coming: leave it alone
     if (++still === 2) waiting(true);
-    if (still < 5 + heals * 5) return;
+    if (still < 8 + heals) return;
     still = 0;
-    if (++heals > 3) { heals = 0; want = false; audio.pause(); waiting(false); state(); say('The internet wandered off. Press Play to try again.', 9000); return; }
+    if (++heals > 8) { heals = 0; want = false; audio.pause(); waiting(false); state(); say('The internet wandered off. Press Play to try again.', 9000); return; }
     load(cur, { at: seekTo ?? now, retry: true, fresh: heals });
   }, 1000);
   audio.addEventListener('timeupdate', () => {
@@ -90,7 +96,7 @@
     const L = t.end - t.song, x = Math.min(1, Math.max(0, (now - t.song) / L));
     $('bar').firstElementChild.style.transform = `scaleX(${x})`;
     const s = t.end - now;
-    $('left').textContent = now < t.song ? 'Pistachio is talking' : s > 90 ? `About ${Math.round(s / 60)} minutes left` : s > 45 ? 'About a minute left' : s > 0 ? 'Almost done, then the next one starts' : '';
+    $('left').textContent = now < t.song ? (cur ? 'Pistachio is talking' : "Pistachio is talking. Can't hear it? Press the volume button on the edge.") : s > 90 ? `About ${Math.round(s / 60)} minutes left` : s > 45 ? 'About a minute left' : s > 0 ? 'Almost done, then the next one starts' : '';
     if (cur === T.length - 1 && s <= 45) $('left').textContent = s > 0 ? 'Almost done' : '';
     follow(false);
   });
@@ -111,22 +117,23 @@
   let wt; function waiting(on) { clearTimeout(wt); if (!on) $('wait').hidden = true; else wt = setTimeout(() => { if (want) $('wait').hidden = false; }, 700); }
 
   // The picture follows the music: it starts with the song, not with the talking, and catches up after a pause or a nap.
+  let hop = 0;
   function follow(force) {
     if (cur < 0 || document.hidden) return;
     const t = T[cur], at = audio.currentTime - t.song;
     if (at < -4 || seekTo !== null) return;
     if (video.dataset.id !== t.id) {
-      video.dataset.id = t.id; video.muted = true; video.preload = 'auto'; video.src = `video/${t.id}.mp4?v=1`; video.load(); return;
+      video.dataset.id = t.id; hop = 0; video.muted = true; video.preload = 'auto'; video.src = `video/${t.id}.mp4?v=1`; video.load(); return;
     }
     const inSong = at >= 0 && audio.currentTime < t.end;
     if (inSong && video.readyState >= 1) {
-      if (Math.abs(video.currentTime - at) > (force ? 0.3 : 0.8) && at < video.duration - 0.2 && !video.seeking) video.currentTime = at;
+      if (Math.abs(video.currentTime - at) > (force ? 0.3 : 0.8) && at < video.duration - 0.8 && !video.seeking && (force || Date.now() - hop > 5000)) { hop = Date.now(); video.currentTime = at + (audio.paused ? 0 : 0.3); }   // slow wifi: one hop every 5 s, not a stutter
       if (video.paused && !audio.paused && !video.ended) video.play().catch(() => {});   // Low Power Mode may refuse: the artwork stays up
     }
     body.classList.toggle('rolling', inSong && video.readyState >= 2 && video.currentTime > 0);
     if (!inSong && !video.paused) video.pause();
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { follow(true); if (!audio.paused) keepAwake(true); } save(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { heals = 0; still = 7; follow(true); if (!audio.paused) keepAwake(true); } save(); });
 
   // ---------- buttons
   $('start').onclick = () => {
@@ -134,16 +141,16 @@
     if ($('start').dataset.keep && s && T[s.i]) load(s.i, { at: s.t }); else load(0, { welcome: true });
   };
   $('over').onclick = () => load(0, { welcome: true });
-  $('play').onclick = () => { if (want && !audio.paused) { want = false; audio.pause(); state(); } else if (audio.error) load(cur, { at: audio.currentTime }); else go(); };
-  const prev = () => { const t = T[cur], into = audio.currentTime - (talk ? t.start : t.song); load(into > 12 || cur === 0 ? cur : cur - 1); };
-  const next = () => (cur < T.length - 1 ? load(cur + 1) : (audio.pause(), after()));
+  $('play').onclick = () => { if (want && !audio.paused) { want = false; audio.pause(); state(); } else resume(); };
+  const prev = () => { if (cur < 0) return; const t = T[cur], into = audio.currentTime - (talk ? t.start : t.song); load(into > 12 || cur === 0 ? cur : cur - 1); };
+  const next = () => (cur < 0 ? null : cur < T.length - 1 ? load(cur + 1) : (audio.pause(), after()));
   $('back').onclick = prev; $('next').onclick = next;
   $('chat').onclick = () => {
     talk = !talk; store.set('talk', talk); chatLabel();
     const t = T[cur]; if (!talk && t && audio.currentTime < t.song) audio.currentTime = t.song;
     if (!talk) hideBubble();
   };
-  const chatLabel = () => { $('chat').textContent = `Talking: ${talk ? 'on' : 'off'}`; $('chat').setAttribute('aria-pressed', talk); };
+  const chatLabel = () => { $('chat').textContent = talk ? 'Stop the talking' : 'Let Pistachio talk'; };
   $('big').onclick = () => { body.classList.add('big'); wake(); $('small').focus({ preventScroll: true }); };
   function smaller() { body.classList.remove('big', 'calm'); }
   $('small').onclick = () => { smaller(); $('big').focus({ preventScroll: true }); };
@@ -155,7 +162,7 @@
     if (!('mediaSession' in navigator)) return;
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Pistachio', album: 'Pistachio', artwork: [{ src: new URL(`art/${t.id}.jpg`, location).href, sizes: '900x900', type: 'image/jpeg' }] });
     const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch { /* not supported */ } };
-    on('play', go); on('pause', () => { want = false; audio.pause(); }); on('previoustrack', prev); on('nexttrack', next);
+    on('play', () => (cur < 0 ? load(0, { welcome: true }) : resume())); on('pause', () => { want = false; audio.pause(); }); on('previoustrack', prev); on('nexttrack', next);
   }
   let lock = null;
   async function keepAwake(on) {
