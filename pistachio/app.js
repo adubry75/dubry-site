@@ -16,7 +16,7 @@
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button';
     const m = Math.max(1, Math.round((t.end - t.song) / 60));
-    b.innerHTML = `<img src="art/${t.id}.jpg" alt="" loading="lazy" width="84" height="84"><span><b></b><span></span></span>`;
+    b.innerHTML = `<img src="art/${t.id}.jpg?v=2" alt="" loading="lazy" width="84" height="84"><span><b></b><span></span></span>`;
     b.querySelector('b').textContent = t.title;
     b.querySelector('span span').textContent = `About ${m} minute${m > 1 ? 's' : ''}`;
     b.onclick = () => { load(i); scrollTo({ top: 0, behavior: calmMotion.matches ? 'auto' : 'smooth' }); };
@@ -34,12 +34,11 @@
     body.classList.remove('home', 'rolling', 'done');
     $('count').textContent = `Song ${i + 1} of ${T.length}`;
     $('title').textContent = t.title; $('blurb').textContent = t.blurb;
-    $('art').src = `art/${t.id}.jpg`;
+    $('art').src = `art/${t.id}.jpg?v=2`;
     $('songsh').textContent = 'All the songs';
     [...$('list').querySelectorAll('button')].forEach((b, k) => {
       b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
-    document.querySelector('meta[name=theme-color]').content = '#14211a';
     const box = $('songs'), row = $('list').children[i];          // iPad on its side: keep the current song in view
     if (box.scrollHeight > box.clientHeight + 4) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 90;
     video.pause(); video.removeAttribute('src'); video.load(); video.dataset.id = '';
@@ -104,7 +103,6 @@
     if (cur < T.length - 1) return load(cur + 1);
     want = false; store.set('spot', null); keepAwake(false); smaller();
     body.classList.add('done', 'home'); body.classList.remove('rolling');
-    document.querySelector('meta[name=theme-color]').content = '#cfe0a0';
     $('sub').textContent = "That's the whole album. Want to hear it again?";
     label('Play it again'); $('over').hidden = true; cur = -1; party(); scrollTo(0, 0);
   }
@@ -123,7 +121,7 @@
     const t = T[cur], at = audio.currentTime - t.song;
     if (at < -4 || seekTo !== null) return;
     if (video.dataset.id !== t.id) {
-      video.dataset.id = t.id; hop = 0; video.muted = true; video.preload = 'auto'; video.src = `video/${t.id}.mp4?v=2`; video.load(); return;
+      video.dataset.id = t.id; hop = 0; video.muted = true; video.preload = 'auto'; video.src = `video/${t.id}.mp4?v=3`; video.load(); return;
     }
     const inSong = at >= 0 && audio.currentTime < t.end;
     if (inSong && video.readyState >= 1) {
@@ -160,7 +158,7 @@
 
   function media(t) {
     if (!('mediaSession' in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Pistachio', album: 'Pistachio', artwork: [{ src: new URL(`art/${t.id}.jpg`, location).href, sizes: '900x900', type: 'image/jpeg' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Pistachio', album: 'Pistachio', artwork: [{ src: new URL(`art/${t.id}.jpg?v=2`, location).href, sizes: '900x900', type: 'image/jpeg' }] });
     const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch { /* not supported */ } };
     on('play', () => (cur < 0 ? load(0, { welcome: true }) : resume())); on('pause', () => { want = false; audio.pause(); }); on('previoustrack', prev); on('nexttrack', next);
   }
