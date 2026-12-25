@@ -1,4 +1,4 @@
-"""Pistachio the host: narration with Kokoro-82M (Apache-2.0), CPU only. Usage: python voice.py <out_dir>"""
+"""Pistachio the host: narration with Kokoro-82M (Apache-2.0), CPU only. Usage: python voice.py <out_dir> [only these ids]"""
 import json, os, sys
 import numpy as np, soundfile as sf
 from kokoro import KPipeline
@@ -10,6 +10,7 @@ SAY = {"Cynphony": "[Cynphony](/sˈɪmfəni/)", "Etude": "[Etude](/ˈAtˌud/)", 
 pipe = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M", device="cpu")
 jobs = [("welcome", A["welcome"]), ("outro", A["outro"])] + [(t["id"], t["say"]) for t in A["tracks"]]
 for name, lines in jobs:
+    if len(sys.argv) > 2 and name not in sys.argv[2:]: continue
     parts, cues, t = [], [], 0.0
     for line in lines:
         s = line

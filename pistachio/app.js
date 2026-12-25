@@ -151,11 +151,15 @@
   }
 
   // ---------- pick up where you left off
-  function save() { if (cur >= 0 && seekTo === null) store.set('spot', { i: cur, t: Math.floor(audio.currentTime) }); }
+  function save() { if (cur >= 0 && seekTo === null) store.set('spot', { i: cur, id: T[cur].id, t: Math.floor(audio.currentTime) }); }
   setInterval(() => { if (!audio.paused) save(); }, 5000);
   addEventListener('pagehide', save);
   function label(s) { $('start').lastElementChild.textContent = s; $('start').classList.toggle('long', s.length > 6); delete $('start').dataset.keep; }
   const spot = store.get('spot', null);
+  if (spot) {                                       // three songs joined the middle of the album: find the saved song by name, not number
+    const old = ['cynphony', 'ternary', 'etude2', 'heavy', 'etude1', 'sienna', 'mockingbird', 'study3', 'flight', 'xlynia'];
+    spot.id = spot.id || old[spot.i]; spot.i = T.findIndex((t) => t.id === spot.id); store.set('spot', spot.i < 0 ? null : spot);
+  }
   if (spot && T[spot.i] && (spot.i > 0 || spot.t > 60)) {
     label('Keep listening'); $('start').dataset.keep = '1'; $('over').hidden = false;
     $('sub').textContent = `Welcome back. You were on ${T[spot.i].title}.`;
