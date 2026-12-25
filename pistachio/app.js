@@ -27,7 +27,7 @@
   const songEnd = (t) => (talk ? t.dur : t.end + 0.8);
   let rt = 0;                                       // a waiting retry must never land on the next song
   function load(i, opt = {}) {
-    clearTimeout(rt);
+    clearTimeout(rt); drop(); showBar(0);
     const t = T[i];
     cur = i; tries = opt.retry ? tries : 0; want = true;
     seekTo = opt.at ?? (opt.welcome && talk ? 0 : talk ? t.start : t.song);
@@ -88,12 +88,50 @@
     if (++heals > 8) { heals = 0; want = false; audio.pause(); waiting(false); state(); say('The internet wandered off. Press Play to try again.', 9000); return; }
     load(cur, { at: seekTo ?? now, retry: true, fresh: heals });
   }, 1000);
+  // Tap or drag the bar to move around in the song. It only jumps when the finger lifts, so scrolling past it is harmless.
+  const bar = $('bar'); let drag = null;
+  const showBar = (x) => { bar.style.setProperty('--x', x.toFixed(4)); bar.setAttribute('aria-valuenow', Math.round(x * 100)); };
+  const spotAt = (x) => { const t = T[cur]; return Math.max(t.song, Math.min(t.end - 2, t.song + x * (t.end - t.song))); };
+  function jump(at) {
+    aim = 0; hideBubble(); heals = 0; still = 0;
+    if (audio.error) return load(cur, { at });
+    if (seekTo !== null) seekTo = at; else audio.currentTime = at;
+    save();
+  }
+  const move = (e) => {
+    const r = bar.getBoundingClientRect(); drag = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); showBar(drag);
+    const s = Math.floor(spotAt(drag) - T[cur].song); $('left').textContent = `Go to ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
+  const drop = () => { drag = null; bar.classList.remove('drag'); };
+  const land = () => { if (drag === null || cur < 0) return drop(); const at = spotAt(drag); drop(); jump(at); };
+  // Fingers: touch events, because Safari sends pointercancel in the middle of a plain tap.
+  let from = null;
+  bar.addEventListener('touchstart', (e) => { const f = e.touches[0]; from = null; if (cur < 0 || e.touches.length > 1) return drop(); from = { x: f.clientX, y: f.clientY, go: false }; bar.classList.add('drag'); move(f); }, { passive: true });
+  bar.addEventListener('touchmove', (e) => {
+    if (!from) return; const f = e.touches[0], dx = Math.abs(f.clientX - from.x), dy = Math.abs(f.clientY - from.y);
+    if (!from.go && dy > 10 && dy > dx) { from = null; return drop(); }      // they are scrolling the page
+    if (dx > 6) from.go = true;
+    if (from.go) { e.preventDefault(); move(f); }
+  }, { passive: false });
+  bar.addEventListener('touchend', (e) => { if (!from) return; from = null; e.preventDefault(); land(); });
+  bar.addEventListener('touchcancel', () => { from = null; drop(); });
+  // Mouse and pencil
+  const finger = (e) => e.pointerType === 'touch';
+  bar.addEventListener('pointerdown', (e) => { if (finger(e) || cur < 0 || e.button) return; try { bar.setPointerCapture(e.pointerId); } catch { /* fine without */ } bar.classList.add('drag'); move(e); });
+  bar.addEventListener('pointermove', (e) => { if (!finger(e) && drag !== null) move(e); });
+  bar.addEventListener('pointerup', (e) => { if (finger(e)) return; if (drag !== null) move(e); land(); });
+  bar.addEventListener('pointercancel', (e) => { if (!finger(e)) drop(); });
+  bar.addEventListener('keydown', (e) => {
+    const d = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10 }[e.key]; if (!d || cur < 0) return;
+    e.preventDefault(); jump(Math.max(T[cur].song, Math.min(T[cur].end - 2, audio.currentTime + d)));
+  });
   audio.addEventListener('timeupdate', () => {
     if (cur < 0 || seekTo !== null) return;
     const t = T[cur], now = audio.currentTime;
     if (!talk && now >= t.end + 0.8) { audio.pause(); return after(); }
     const L = t.end - t.song, x = Math.min(1, Math.max(0, (now - t.song) / L));
-    $('bar').firstElementChild.style.transform = `scaleX(${x})`;
+    if (drag !== null) return follow(false);
+    showBar(x);
     const s = t.end - now;
     $('left').textContent = now < t.song ? (cur ? 'Pistachio is talking' : "Pistachio is talking. Can't hear it? Press the volume button on the edge.") : s > 90 ? `About ${Math.round(s / 60)} minutes left` : s > 45 ? 'About a minute left' : s > 0 ? 'Almost done, then the next one starts' : '';
     if (cur === T.length - 1 && s <= 45) $('left').textContent = s > 0 ? 'Almost done' : '';
