@@ -1,0 +1,13 @@
+# Always check for the newest page, so nobody is stuck on an old one. Music, pictures and code carry ?v= numbers and may be kept.
+<IfModule mod_headers.c>
+<Files "index.html">
+Header always unset Cache-Control
+Header set Cache-Control "no-cache"
+Header unset Expires
+</Files>
+</IfModule>
+<IfModule mod_expires.c>
+<Files "index.html">
+ExpiresActive Off
+</Files>
+</IfModule>

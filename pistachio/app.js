@@ -9,7 +9,7 @@
     get(k, d) { try { const v = JSON.parse(localStorage.getItem('pistachio.' + k)); return v ?? d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem('pistachio.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
   };
-  let cur = -1, talk = store.get('talk', true), caught = store.get('caught', 0), want = false, seekTo = null, tries = 0, quip = 0;
+  let cur = -1, talk = true, caught = store.get('caught', 0), want = false, seekTo = null, tries = 0, quip = 0;
 
   // ---------- song list
   T.forEach((t, i) => {
@@ -31,6 +31,7 @@
     const t = T[i];
     cur = i; tries = opt.retry ? tries : 0; want = true;
     seekTo = opt.at ?? (opt.welcome && talk ? 0 : talk ? t.start : t.song);
+    if (body.classList.contains('home')) settle();
     body.classList.remove('home', 'rolling', 'done');
     $('count').textContent = `Song ${i + 1} of ${T.length}`;
     $('title').textContent = t.title; $('blurb').textContent = t.blurb;
@@ -42,9 +43,16 @@
     const box = $('songs'), row = $('list').children[i];          // iPad on its side: keep the current song in view
     if (box.scrollHeight > box.clientHeight + 4) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 90;
     video.pause(); video.removeAttribute('src'); video.load(); video.dataset.id = '';
-    audio.src = `audio/${t.id}.mp3?v=2${opt.fresh ? '&r=' + opt.fresh : ''}`;   // no #t= here: Safari's engine froze on it about one time in three. loadedmetadata moves to the spot
+    if (opt.adopt) seekTo = null;                   // already playing, from a tap made before this code arrived
+    else audio.src = `audio/${t.id}.mp3?v=2${opt.fresh ? '&r=' + opt.fresh : ''}`;   // no #t= here: Safari's engine froze on it about one time in three. loadedmetadata moves to the spot
     go();
     media(t); hideBubble();
+  }
+  // People tap Play again when nothing happens at once. Ignore those until the sound runs (4 s at most).
+  let calm = 0;
+  function settle() {
+    const t0 = Date.now(); body.classList.add('fresh'); clearInterval(calm);
+    calm = setInterval(() => { const ms = Date.now() - t0; if (ms > 4000 || (ms > 1200 && !audio.paused && audio.readyState > 2)) { clearInterval(calm); body.classList.remove('fresh'); } }, 100);
   }
   function go() {
     want = true;
@@ -182,13 +190,21 @@
   const next = () => (cur < 0 ? null : cur < T.length - 1 ? load(cur + 1) : (audio.pause(), after()));
   $('back').onclick = prev; $('next').onclick = next;
   $('chat').onclick = () => {
-    talk = !talk; store.set('talk', talk); chatLabel();
+    talk = !talk; chatLabel();      // for this visit only: one stray tap must not silence him forever
     const t = T[cur]; if (!talk && t && audio.currentTime < t.song) audio.currentTime = t.song;
     if (!talk) hideBubble();
   };
   const chatLabel = () => { $('chat').textContent = talk ? 'Stop the talking' : 'Let Pistachio talk'; };
-  $('big').onclick = () => { body.classList.add('big'); wake(); $('small').focus({ preventScroll: true }); };
-  function smaller() { body.classList.remove('big', 'calm'); }
+  $('big').onclick = async () => {
+    body.classList.add('big'); wake(); $('small').focus({ preventScroll: true });
+    const root = document.documentElement, turn = screen.orientation;
+    if (/Android/.test(navigator.userAgent) && root.requestFullscreen && turn && turn.lock) {      // Android can hide its bars and turn the picture by itself
+      try { await root.requestFullscreen(); await turn.lock('landscape'); return; } catch { /* the big picture still works without */ }
+    }
+    if (innerHeight > innerWidth && body.classList.contains('big')) say('Turn it sideways for a bigger picture.', 6000);
+  };
+  function smaller() { body.classList.remove('big', 'calm'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) smaller(); });      // Android's Back button
   $('small').onclick = () => { smaller(); $('big').focus({ preventScroll: true }); };
   let ct; function wake() { body.classList.remove('calm'); clearTimeout(ct); ct = setTimeout(() => body.classList.contains('big') && body.classList.add('calm'), 4500); }
   addEventListener('pointerdown', wake, { passive: true });
@@ -292,5 +308,9 @@
   }, 2600);
   function party() { let n = 0; const t = setInterval(() => { burst(Math.random() * innerWidth, innerHeight * (0.2 + Math.random() * 0.4), 8); if (++n > 9) clearInterval(t); }, 380); }
 
+  if (window.__early) {
+    const s = store.get('spot', null), k = $('start').dataset.keep && s && T[s.i];
+    if (k) load(s.i, { at: s.t }); else load(0, { welcome: true, adopt: window.__early === T[0].id && !audio.error && !audio.paused });
+  }
   window.__pistachio = { load, audio, video, get cur() { return cur; } };
 })();

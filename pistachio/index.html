@@ -18,9 +18,31 @@
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <link rel="icon" href="icon.png?v=2">
 <link rel="preload" href="fredoka-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="preload" href="data.js?v=3" as="script">
+<link rel="preload" href="app.js?v=9" as="script">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body class="home">
+<audio id="audio" preload="none"></audio>
+<script>
+// Play works from the first moment, even before the rest of the page has arrived: the sound starts inside the tap (iPads insist), app.js takes over.
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('#start,#over'); if (window.__pistachio || !b || window.__early) return;
+  var id = 'cynphony', a = document.getElementById('audio'), go = document.getElementById('start');
+  try { var s = JSON.parse(localStorage.getItem('pistachio.spot')); if (s && /^[a-z0-9]+$/.test(s.id || '')) id = s.id; } catch (x) { /* private mode */ }
+  window.__early = id; go.lastElementChild.textContent = 'One moment\u2026'; go.classList.add('long');
+  a.src = 'audio/' + id + '.mp3?v=2'; var p = a.play(); if (p) p.catch(function () {});
+}, true);
+// Bad wifi: keep asking for the code instead of leaving a dead button.
+function getCode(list, n) {
+  if (!list.length) return;
+  var s = document.createElement('script'); s.src = list[0] + (n ? '&r=' + n : '');
+  s.onload = function () { getCode(list.slice(1), 0); };
+  s.onerror = function () { s.remove(); setTimeout(function () { getCode(list, n + 1); }, 1200); };
+  document.body.append(s);
+}
+document.addEventListener('DOMContentLoaded', function () { getCode(['data.js?v=3', 'app.js?v=9'], 0); });
+</script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -105,9 +127,6 @@
   </section>
 </main>
 
-<audio id="audio" preload="none"></audio>
 <noscript><p style="padding:24px;font-size:22px">This page needs JavaScript to play the music. You can also listen here: <a href="https://suno.com/playlist/f74d344d-9067-49d8-9bc6-32107d060b0b">the album on Suno</a>.</p></noscript>
-<script src="data.js?v=3"></script>
-<script src="app.js?v=8"></script>
 </body>
 </html>
