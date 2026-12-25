@@ -19,7 +19,7 @@
 <link rel="icon" href="icon.png?v=2">
 <link rel="preload" href="fredoka-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="data.js?v=3" as="script">
-<link rel="preload" href="app.js?v=9" as="script">
+<link rel="preload" href="app.js?v=10" as="script">
 <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body class="home">
@@ -41,7 +41,7 @@ function getCode(list, n) {
   s.onerror = function () { s.remove(); setTimeout(function () { getCode(list, n + 1); }, 1200); };
   document.body.append(s);
 }
-document.addEventListener('DOMContentLoaded', function () { getCode(['data.js?v=3', 'app.js?v=9'], 0); });
+document.addEventListener('DOMContentLoaded', function () { getCode(['data.js?v=3', 'app.js?v=10'], 0); });
 </script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">

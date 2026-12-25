@@ -48,11 +48,12 @@
     go();
     media(t); hideBubble();
   }
-  // People tap Play again when nothing happens at once. Ignore those until the sound runs (4 s at most).
-  let calm = 0;
+  // People tap Play again when nothing happens at once. Ignore those until the sound runs (4 s at most) and the tapping has stopped.
+  let calm = 0, lastTap = 0;
+  for (const n of ['pointerdown', 'click']) document.addEventListener(n, () => { lastTap = Date.now(); }, true);
   function settle() {
     const t0 = Date.now(); body.classList.add('fresh'); clearInterval(calm);
-    calm = setInterval(() => { const ms = Date.now() - t0; if (ms > 4000 || (ms > 1200 && !audio.paused && audio.readyState > 2)) { clearInterval(calm); body.classList.remove('fresh'); } }, 100);
+    calm = setInterval(() => { const ms = Date.now() - t0; if (Date.now() - lastTap > 1000 && (ms > 4000 || (ms > 1200 && !audio.paused && audio.readyState > 2))) { clearInterval(calm); body.classList.remove('fresh'); } }, 100);
   }
   function go() {
     want = true;
