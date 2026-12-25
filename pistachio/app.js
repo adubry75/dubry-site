@@ -41,7 +41,7 @@
     const box = $('songs'), row = $('list').children[i];          // iPad on its side: keep the current song in view
     if (box.scrollHeight > box.clientHeight + 4) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 90;
     video.pause(); video.removeAttribute('src'); video.load(); video.dataset.id = '';
-    audio.src = `audio/${t.id}.mp3?v=1` + (seekTo > 0 ? `#t=${seekTo}` : '');   // the browser starts right at the spot
+    audio.src = `audio/${t.id}.mp3?v=1${opt.fresh ? '&r=' + opt.fresh : ''}`;   // no #t= here: Safari's engine froze on it about one time in three. loadedmetadata moves to the spot
     go();
     media(t); hideBubble();
   }
@@ -51,12 +51,13 @@
     if (p) p.catch((e) => { if (e.name === 'NotAllowedError') { want = false; state(); } });
     state();
   }
+  let aim = 0;                                      // if a browser ignored the move, do it once the music runs
   audio.addEventListener('loadedmetadata', () => {
     if (seekTo > 0 && Math.abs(audio.currentTime - seekTo) > 0.3) audio.currentTime = seekTo;
-    seekTo = null;
+    aim = seekTo; seekTo = null;
   });
   audio.addEventListener('seeked', () => follow(true));
-  audio.addEventListener('playing', () => { tries = 0; waiting(false); state(); keepAwake(true); });
+  audio.addEventListener('playing', () => { if (seekTo === null && aim) { if (audio.currentTime < aim - 0.5) audio.currentTime = aim; aim = 0; } tries = 0; waiting(false); state(); keepAwake(true); });
   audio.addEventListener('play', state);
   audio.addEventListener('pause', () => { state(); video.pause(); if (!audio.ended) keepAwake(false); save(); });
   audio.addEventListener('waiting', () => waiting(true));
@@ -68,6 +69,20 @@
     if (want && tries < 4) { tries++; waiting(true); setTimeout(() => want && load(cur, { at, retry: true }), 900 * tries); return; }
     want = false; waiting(false); state(); say('The internet wandered off. Press Play to try again.', 9000);
   });
+  // The music can freeze without any error (seen after a jump): not moving and not downloading. Reload it at the same spot.
+  let last = -1, got = 0, still = 0, heals = 0, moved = 0;
+  setInterval(() => {
+    const now = audio.currentTime, b = audio.buffered, have = b.length ? b.end(b.length - 1) : 0;
+    if (cur < 0 || !want || audio.paused || audio.ended || audio.error) { last = now; got = have; still = moved = 0; return; }
+    if (now !== last) { if (still > 1) waiting(false); last = now; got = have; still = 0; if (++moved > 3) heals = 0; return; }
+    moved = 0;
+    if (have !== got) { got = have; still = 0; return; }       // slow internet, but coming: leave it alone
+    if (++still === 2) waiting(true);
+    if (still < 5 + heals * 5) return;
+    still = 0;
+    if (++heals > 3) { heals = 0; want = false; audio.pause(); waiting(false); state(); say('The internet wandered off. Press Play to try again.', 9000); return; }
+    load(cur, { at: seekTo ?? now, retry: true, fresh: heals });
+  }, 1000);
   audio.addEventListener('timeupdate', () => {
     if (cur < 0 || seekTo !== null) return;
     const t = T[cur], now = audio.currentTime;
